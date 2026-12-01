@@ -1,0 +1,491 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>律诗习作助手 · 平水韵格律校验</title>
+<style>
+:root{
+  --bg:#f4eedd; --card:#fffdf6; --fg:#2c261d; --muted:#756a58;
+  --line:#e2d8c3; --accent:#9c2f24; --accent-soft:#f7e7e2; --pass:#1f6f54; --pass-soft:#e3f2ec;
+  --ping:#1d6fa5; --ping-soft:#e3f0f8; --ze:#b3402e; --ze-soft:#fae8e3; --ru:#a86a00; --ru-soft:#f8eed3;
+  --warn:#9a6b00; --shadow:0 1px 3px rgba(60,45,20,.10),0 6px 20px rgba(60,45,20,.06);
+  --radius:14px;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#17140f; --card:#231f17; --fg:#ece3d0; --muted:#ab9d84; --line:#3a3325;
+  --accent:#e08a72; --accent-soft:#3a2620; --pass:#7fc9a8; --pass-soft:#1e3329;
+  --ping:#7fc4e8; --ping-soft:#1d303c; --ze:#f0a08c; --ze-soft:#3c241e; --ru:#e3b96a; --ru-soft:#382c14;
+  --warn:#e3b96a; --shadow:0 1px 3px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.35);
+}}
+:root[data-theme="dark"]{
+  --bg:#17140f; --card:#231f17; --fg:#ece3d0; --muted:#ab9d84; --line:#3a3325;
+  --accent:#e08a72; --accent-soft:#3a2620; --pass:#7fc9a8; --pass-soft:#1e3329;
+  --ping:#7fc4e8; --ping-soft:#1d303c; --ze:#f0a08c; --ze-soft:#3c241e; --ru:#e3b96a; --ru-soft:#382c14;
+  --warn:#e3b96a; --shadow:0 1px 3px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.35);
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg); color:var(--fg);
+  font:15px/1.7 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;
+  padding-left:max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px));
+  padding-bottom:env(safe-area-inset-bottom,0px);
+  transition:background .2s,color .2s;
+}
+.wrap{max-width:1060px;margin:0 auto;padding-block:18px 64px}
+header.top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:10px 0 16px;border-bottom:1px solid var(--line);margin-bottom:18px}
+.seal{width:44px;height:44px;border-radius:10px;background:var(--accent);color:#fff;display:grid;place-items:center;font-family:"Songti SC","STSong","Noto Serif SC",serif;font-size:24px;font-weight:700;box-shadow:var(--shadow);flex:none}
+h1{font-size:22px;margin:0;font-family:"Songti SC","STSong","Noto Serif SC",serif;letter-spacing:2px}
+.sub{color:var(--muted);font-size:13px;margin-top:2px}
+.spacer{flex:1}
+button,.btn{font:inherit;cursor:pointer;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--fg);padding:8px 16px;transition:transform .05s,background .15s,border-color .15s}
+button:hover{border-color:var(--accent)}
+button:active{transform:translateY(1px)}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600;padding:10px 22px;font-size:15px}
+:root[data-theme="dark"] button.primary{color:#231f17}
+button.ghost{background:transparent}
+nav.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:18px}
+nav.tabs button{border-radius:999px;padding:8px 18px;background:transparent;color:var(--muted);border-color:transparent;font-weight:600}
+nav.tabs button.active{background:var(--card);color:var(--accent);border-color:var(--line);box-shadow:var(--shadow)}
+.panel{display:none;animation:fade .25s ease}
+.panel.active{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px 20px;box-shadow:var(--shadow);margin-bottom:16px;min-width:0}
+.form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;align-items:end}
+label.fld{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--muted);font-weight:600}
+input,select,textarea{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px 12px;width:100%;min-width:0}
+textarea{min-height:150px;font-family:"Songti SC","STSong","Noto Serif SC",serif;font-size:17px;line-height:2;resize:vertical}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:var(--accent)}
+.hint{font-size:12.5px;color:var(--muted);margin-top:6px}
+.row-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;align-items:center}
+.loading{display:none;color:var(--muted);padding:14px;text-align:center}
+.loading.show{display:block}
+.spinner{display:inline-block;width:16px;height:16px;border:2px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite;vertical-align:-3px;margin-right:8px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.err{background:var(--ze-soft);color:var(--ze);border:1px solid var(--ze);border-radius:10px;padding:12px 14px;margin:10px 0;white-space:pre-wrap}
+/* score summary */
+.sum{display:flex;gap:18px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.score-big{font-size:40px;font-weight:800;line-height:1;font-family:"Songti SC",serif}
+.score-big.good{color:var(--pass)} .score-big.mid{color:var(--warn)} .score-big.bad{color:var(--ze)}
+.badge{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12.5px;font-weight:700;border:1px solid transparent;white-space:nowrap}
+.badge.pass{background:var(--pass-soft);color:var(--pass);border-color:var(--pass)}
+.badge.warn{background:var(--ru-soft);color:var(--ru);border-color:var(--ru)}
+.badge.fail{background:var(--ze-soft);color:var(--ze);border-color:var(--ze)}
+.badge.info{background:var(--ping-soft);color:var(--ping);border-color:var(--ping)}
+.meta-line{color:var(--muted);font-size:13.5px}
+.bar{height:8px;border-radius:99px;background:var(--line);overflow:hidden;min-width:90px;flex:1}
+.bar>i{display:block;height:100%;border-radius:99px;background:var(--pass)}
+.bar.meter>i{background:var(--ping)} .bar.rel>i{background:var(--accent)}
+.score-row{display:grid;grid-template-columns:86px 1fr 52px;gap:10px;align-items:center;font-size:13px;margin:3px 0;min-width:220px}
+/* poem char grid */
+.poem-line{padding:12px 0;border-top:1px dashed var(--line)}
+.poem-line:first-of-type{border-top:none}
+.line-head{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;margin-bottom:8px}
+.line-no{color:var(--muted);font-size:12.5px;font-weight:700}
+.line-text{font-family:"Songti SC","STSong","Noto Serif SC",serif;font-size:19px;letter-spacing:2px;font-weight:600}
+.pattern{font-size:12px;color:var(--muted);font-family:ui-monospace,Menlo,monospace;letter-spacing:1px}
+.chars{display:flex;flex-wrap:wrap;gap:6px 2px}
+.ch{display:inline-flex;flex-direction:column;align-items:center;min-width:2.5em;padding:2px 3px;border-radius:8px;position:relative}
+.ch .han{font-family:"Songti SC","STSong","Noto Serif SC",serif;font-size:21px;line-height:1.25}
+.ch .tn{font-size:10.5px;font-weight:700;line-height:1.3}
+.ch .tg{font-size:9.5px;line-height:1.2;height:12px;font-weight:700}
+.ch.t-P .han{color:var(--ping)} .ch.t-Z .han{color:var(--ze)}
+.ch.t-P .tn{color:var(--ping)} .ch.t-Z .tn{color:var(--ze)}
+.ch .tg.ru{color:var(--ru)} .ch .tg.rule{color:#8b5cf6} .ch .tg.flat{color:var(--ru);font-weight:900}
+.ch.flat-rusheng{background:var(--ru-soft);outline:1px dashed var(--ru)}
+.ch.rule-hit{background:rgba(139,92,246,.10)}
+.ch.unknown{background:var(--ze-soft)}
+.line-note{font-size:12.5px;margin-top:6px;display:flex;gap:6px;flex-wrap:wrap}
+.kv{font-size:13.5px;margin:6px 0}
+.kv b{color:var(--accent)}
+.list-msg{border-radius:10px;padding:9px 12px;margin:7px 0;font-size:13.5px;border:1px solid var(--line);background:var(--bg)}
+.list-msg.error{background:var(--ze-soft);border-color:var(--ze);color:var(--ze)}
+.list-msg.warn{background:var(--ru-soft);border-color:var(--ru);color:var(--ru)}
+.list-msg.info{background:var(--ping-soft);border-color:var(--ping);color:var(--ping)}
+.rescue{background:var(--pass-soft);border-color:var(--pass);color:var(--pass)}
+details{margin:10px 0}
+summary{cursor:pointer;font-weight:700;padding:6px 0;color:var(--accent);user-select:none}
+.cand{border-left:4px solid var(--accent)}
+.cand.rank1{border-left-color:var(--pass)}
+.cand-head{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.rank-num{font-size:26px;font-weight:800;color:var(--accent);font-family:"Songti SC",serif;min-width:34px}
+.cand-poem{font-family:"Songti SC","STSong","Noto Serif SC",serif;font-size:18px;line-height:2;letter-spacing:1px;margin:10px 0;white-space:pre-wrap}
+.flags{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+.ev{font-size:12.5px;color:var(--muted)}
+table.yb{width:100%;border-collapse:collapse;font-size:13px}
+table.yb th,table.yb td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+table.yb th{color:var(--muted);font-weight:700}
+.yun-group{margin-bottom:18px}
+.yun-group h3{font-size:15px;margin:14px 0 6px;color:var(--accent)}
+.yun-chips{display:flex;flex-wrap:wrap;gap:6px}
+.yun-chip{font-size:12.5px;padding:3px 10px;border-radius:999px;border:1px solid var(--line);background:var(--bg)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);margin:8px 0 0}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+footer{color:var(--muted);font-size:12.5px;text-align:center;padding-top:20px;border-top:1px solid var(--line);margin-top:28px}
+@media (max-width:560px){
+  h1{font-size:18px;letter-spacing:1px}
+  .card{padding:14px}
+  .ch{min-width:2.1em}
+  .ch .han{font-size:18px}
+  .score-big{font-size:32px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="seal">律</div>
+    <div>
+      <h1>律诗习作助手</h1>
+      <div class="sub">平水韵逐字平仄 · 押韵 / 粘对 / 孤平 / 三平尾 · 拗救与邻韵识别 · 本地韵书与相关度算法</div>
+    </div>
+    <div class="spacer"></div>
+    <button class="ghost" id="themeBtn" title="切换明暗">🌓 主题</button>
+  </header>
+
+  <nav class="tabs">
+    <button data-tab="generate" class="active">✨ 生成候选</button>
+    <button data-tab="check">🔍 检查我的诗</button>
+    <button data-tab="demo">📜 易错诗演示</button>
+    <button data-tab="yunbu">📚 平水韵部</button>
+  </nav>
+
+  <!-- 生成 -->
+  <section class="panel active" id="panel-generate">
+    <div class="card">
+      <div class="form-grid">
+        <label class="fld">题目
+          <input id="g-topic" value="秋江夜泊" placeholder="如：秋江夜泊、咏梅、边塞">
+        </label>
+        <label class="fld">韵部（平水韵）
+          <select id="g-yun"></select>
+        </label>
+        <label class="fld">体裁
+          <select id="g-form">
+            <option value="lü7" selected>七言律诗（8句）</option>
+            <option value="lü5">五言律诗（8句）</option>
+            <option value="jue7">七言绝句（4句）</option>
+            <option value="jue5">五言绝句（4句）</option>
+          </select>
+        </label>
+        <label class="fld">候选数量
+          <select id="g-count">
+            <option>4</option><option selected>5</option><option>6</option><option>8</option>
+          </select>
+        </label>
+      </div>
+      <div class="hint">模型为本地模拟服务（模板槽位 + 平水韵约束生成），候选全部经格律引擎校验后按「格律得分 60% + 题意相关度 40%」排序。</div>
+      <div class="row-actions">
+        <button class="primary" id="g-go">生成多首候选</button>
+        <span class="loading" id="g-loading"><span class="spinner"></span>本地模型生成与格律校验中…</span>
+      </div>
+      <div class="err" id="g-err" hidden></div>
+    </div>
+    <div id="g-results"></div>
+  </section>
+
+  <!-- 检查 -->
+  <section class="panel" id="panel-check">
+    <div class="card">
+      <label class="fld">粘贴你的律诗 / 绝句（标题、作者行会自动忽略）
+        <textarea id="c-poem" placeholder="例如：&#10;国破山河在，城春草木深。&#10;感时花溅泪，恨别鸟惊心。&#10;烽火连三月，家书抵万金。&#10;白头搔更短，浑欲不胜簪。"></textarea>
+      </label>
+      <div class="form-grid" style="margin-top:12px">
+        <label class="fld">指定韵部（可选；留空自动推断）
+          <select id="c-yun"><option value="">自动推断</option></select>
+        </label>
+      </div>
+      <div class="row-actions">
+        <button class="primary" id="c-go">逐字检查</button>
+        <button class="ghost" id="c-example">填入《春望》示例</button>
+        <span class="loading" id="c-loading"><span class="spinner"></span>韵书比对与格律分析中…</span>
+      </div>
+      <div class="err" id="c-err" hidden></div>
+    </div>
+    <div id="c-result"></div>
+  </section>
+
+  <!-- 演示 -->
+  <section class="panel" id="panel-demo">
+    <div class="card">
+      <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+        <button class="primary" id="d-go">运行七首易错名诗演示</button>
+        <span class="hint" style="margin:0">覆盖：入声今读平（独/浊/国/别/急/白）、多音字按义（胜/教/将/比/难/看/探/吟）、对句相救（野火/春风）、特定拗句（无为在歧路）、首句邻韵（访戴天山）。命令行等价：<code>php bin/lvshi.php demo</code></span>
+      </div>
+      <div class="loading" id="d-loading" style="margin-top:12px"><span class="spinner"></span>正在逐首分析…</div>
+      <div class="err" id="d-err" hidden></div>
+    </div>
+    <div id="d-results"></div>
+  </section>
+
+  <!-- 韵部 -->
+  <section class="panel" id="panel-yunbu">
+    <div class="card" id="yb-card"><div class="loading show"><span class="spinner"></span>加载韵书…</div></div>
+  </section>
+
+  <footer>
+    数据：平水韵 106 部（开源韵书数据本地化转换）＋ 本地现代拼音对照 ｜ 算法与词库均在本机运行，无外部请求<br>
+    判定取常见做法：入声一律判仄；多音字按词义搭配；认可特定拗句与三类拗救；首句邻韵标为「孤雁出群」。
+  </footer>
+</div>
+
+<script>
+const $ = (s,el=document)=>el.querySelector(s);
+const $$ = (s,el=document)=>[...el.querySelectorAll(s)];
+
+/* ---------- theme ---------- */
+const root=document.documentElement;
+const savedTheme=localStorage.getItem('lishi-theme');
+if(savedTheme) root.dataset.theme=savedTheme;
+$('#themeBtn').onclick=()=>{
+  const cur=root.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
+  const next=cur==='dark'?'light':'dark';
+  root.dataset.theme=next; localStorage.setItem('lishi-theme',next);
+};
+
+/* ---------- tabs ---------- */
+$$('nav.tabs button').forEach(b=>b.onclick=()=>{
+  $$('nav.tabs button').forEach(x=>x.classList.remove('active'));
+  $$('.panel').forEach(x=>x.classList.remove('active'));
+  b.classList.add('active');
+  $('#panel-'+b.dataset.tab).classList.add('active');
+  if(b.dataset.tab==='yunbu' && !window._ybLoaded) loadYunbu();
+});
+
+/* ---------- api ---------- */
+async function api(path,body){
+  const opt={method:body?'POST':'GET',headers:{'Content-Type':'application/json'}};
+  if(body) opt.body=JSON.stringify(body);
+  const res=await fetch(path,opt);
+  const data=await res.json().catch(()=>({ok:false,error:'响应解析失败'}));
+  if(!res.ok && data.error) throw new Error(data.error);
+  return data;
+}
+function showErr(el,msg){ el.hidden=false; el.textContent=msg; }
+function clearErr(el){ el.hidden=true; el.textContent=''; }
+
+/* ---------- yun selects ---------- */
+let YUNBU=null;
+async function ensureYunbu(){
+  if(YUNBU) return YUNBU;
+  YUNBU=await api('/api/yunbu');
+  const yuns=YUNBU.yunbu.yuns;
+  const groups=[['上平',y=>y.sec==='上平'],['下平',y=>y.sec==='下平'],['上声',y=>y.sec==='上声'],['去声',y=>y.sec==='去声'],['入声',y=>y.sec==='入声']];
+  for(const sel of [$('#g-yun'),$('#c-yun')]){
+    if(sel.id==='c-yun'){ /* keep auto option */ }
+    for(const [name,pred] of groups){
+      const og=document.createElement('optgroup'); og.label=name;
+      yuns.filter(pred).forEach(y=>{
+        const o=document.createElement('option'); o.value=y.id; o.textContent=y.full+' ('+y.id+')';
+        og.appendChild(o);
+      });
+      sel.appendChild(og);
+    }
+  }
+  $('#g-yun').value='XP7';
+  return YUNBU;
+}
+ensureYunbu();
+
+async function loadYunbu(){
+  const data=await ensureYunbu(); window._ybLoaded=true;
+  const card=$('#yb-card');
+  const yuns=data.yunbu.yuns;
+  let html='<h2 style="margin:0 0 4px;font-family:Songti SC,serif">平水韵 106 部</h2><div class="hint">押韵只使用平声 30 部；仄声韵用于判音。邻韵聚类是邻韵借用标注的依据。</div>';
+  for(const sec of ['上平','下平','上声','去声','入声']){
+    html+=`<div class="yun-group"><h3>${sec}声（${yuns.filter(y=>y.sec===sec).length}部）</h3><div class="yun-chips">`;
+    yuns.filter(y=>y.sec===sec).forEach(y=>{ html+=`<span class="yun-chip" title="${y.cat}">${y.full} <small>${y.id}</small></span>`; });
+    html+='</div></div>';
+  }
+  html+='<div class="yun-group"><h3>邻韵聚类</h3><table class="yb"><tbody>';
+  data.yunbu.clusters.forEach(c=>{
+    html+=`<tr><th style="width:130px">${c.name}</th><td>${c.yuns.map(id=>{const y=yuns.find(x=>x.id===id);return y?y.full:id;}).join('、')}</td></tr>`;
+  });
+  html+='</tbody></table></div>';
+  card.innerHTML=html;
+}
+
+/* ---------- rendering: check result ---------- */
+const toneName=t=>t==='P'?'平':t==='Z'?'仄':'?';
+const catName=c=>({ping:'平声',shang:'上声',qu:'去声',ru:'入声',modern:'今音'}[c]||c);
+
+function charCell(c){
+  const cls=['ch','t-'+c.tone];
+  let tags='';
+  let title=`${c.ch}｜${toneName(c.tone)}（${catName(c.cat)}）`;
+  if(c.yunLabel) title+=`｜${c.yunLabel}`;
+  if(c.note) title+=`｜${c.note}`;
+  if(c.modern){ title+=`｜今读 ${c.modern.py}（${['','阴平','阳平','上声','去声'][c.modern.tone]||''}）`; }
+  if(c.modernFlatRusheng){ cls.push('flat-rusheng'); tags+=`<span class="tg flat">入!</span>`; }
+  else if(c.cat==='ru'){ tags+=`<span class="tg ru">入</span>`; }
+  if(c.confidence==='rule'){ cls.push('rule-hit'); tags+=`<span class="tg rule">义</span>`; if(c.label) title+='｜词义判音：'+c.label; }
+  if(c.tone==='?'){ cls.push('unknown'); tags+=`<span class="tg">?</span>`; }
+  return `<span class="${cls.join(' ')}" title="${title.replace(/"/g,'&quot;')}"><span class="han">${c.ch}</span><span class="tn">${toneName(c.tone)}</span>${tags}</span>`;
+}
+
+function renderCheck(r, opts={}){
+  if(!r.ok) return `<div class="err">${r.error||'检查失败'}</div>`;
+  const score=r.score.score;
+  const scCls=score>=95?'good':score>=80?'mid':'bad';
+  const vCls=r.meter.hasError?'fail':(r.issues.some(i=>i.severity==='warn')?'warn':'pass');
+  let h=`<div class="sum">
+    <div class="score-big ${scCls}">${score}</div>
+    <div>
+      <div style="font-weight:700;font-size:16px">${r.verdict} <span class="badge ${vCls}">${r.form}</span></div>
+      <div class="meta-line">${r.lineCount} 句 · 每句 ${r.lineLength} 字 ｜ 主韵：<b>${r.yun.label||'—'}</b>（${r.yun.specified?'会员指定':'自动推断'}）</div>
+    </div>
+  </div>`;
+
+  // score sub bars
+  const sub=r.score.sub;
+  h+='<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:6px 18px;margin-bottom:10px">';
+  h+=scoreBar('押韵',sub.rhyme,''); h+=scoreBar('粘对',sub.niandui,'meter'); h+=scoreBar('孤平/三平',sub.form,'rel');
+  h+='</div>';
+
+  // lines
+  h+='<div class="card" style="box-shadow:none;background:var(--bg);margin-bottom:12px">';
+  r.lines.forEach((ld,i)=>{
+    const a=ld.analysis;
+    h+=`<div class="poem-line">
+      <div class="line-head"><span class="line-no">第${i+1}句</span><span class="line-text">${ld.text}</span>
+      <span class="pattern">谱 ${a.type}·${a.typeName} ｜ 谱调 ${a.expected} ｜ 实调 ${a.actual}</span></div>
+      <div class="chars">${ld.chars.map(charCell).join('')}</div>`;
+    const notes=[];
+    if(a.special) notes.push(`<span class="badge pass">特定拗句·合格变格</span>`);
+    if(a.guping==='rescued') notes.push(`<span class="badge pass">孤平拗救成立</span>`);
+    if(a.guping==='unrescued') notes.push(`<span class="badge fail">孤平</span>`);
+    if(a.sanping) notes.push(`<span class="badge fail">三平尾</span>`);
+    a.keyDiffs.forEach(kd=>{
+      const covered=r.meter.rescues.some(rs=>(rs.line===i+1)||((rs.lines||[]).includes(i+1)));
+      if(!covered && !a.special) notes.push(`<span class="badge warn">第${kd.pos}字关键位拗（应${toneName(kd.expected)}实${toneName(kd.actual)}）</span>`);
+    });
+    if(notes.length) h+=`<div class="line-note">${notes.join('')}</div>`;
+    h+='</div>';
+  });
+  h+='</div>';
+
+  // rhyme
+  if(r.rhyme.table && r.rhyme.table.length){
+    h+='<div class="kv"><b>押韵检查：</b></div><div>';
+    r.rhyme.table.forEach(row=>{
+      const cls=row.status==='same'?'pass':(row.status==='linyun_first'||row.status==='linyun_even'?'warn':'fail');
+      const label={same:'同韵',linyun_first:'首句邻韵',linyun_even:'邻韵借用',chuyun:'出韵',rhyme_ze:'韵脚仄声',unknown:'未知'}[row.status]||row.status;
+      h+=`<div class="list-msg ${cls==='pass'?'rescue':cls==='warn'?'warn':'error'}"><span class="badge ${cls}">${label}</span> 第${row.line}句韵脚「${row.char}」${row.yunLabel?('· '+row.yunLabel):''}${row.detail&&row.status!=='same'?' — '+row.detail:''}</div>`;
+    });
+    h+='</div>';
+  }
+  // rescues
+  if(r.meter.rescues.length){
+    h+='<div class="kv"><b>拗救 / 变格识别：</b></div>';
+    r.meter.rescues.forEach(rs=>{ h+=`<div class="list-msg rescue">✓ ${rs.message}</div>`; });
+  }
+  // issues
+  const realIssues=r.issues.filter(i=>i.severity!=='info');
+  if(realIssues.length){
+    h+='<div class="kv"><b>格律问题：</b></div>';
+    realIssues.forEach(i=>{ h+=`<div class="list-msg ${i.severity==='error'?'error':'warn'}">${i.message}</div>`; });
+  } else if(!r.meter.rescues.length){
+    h+=`<div class="list-msg rescue">✓ 押韵、粘对、关键位平仄、孤平、三平尾全部通过。</div>`;
+  }
+  if(opts.title) h=`<h3 style="margin:0 0 10px;font-family:Songti SC,serif">${opts.title}</h3>`+h;
+  return h;
+}
+function scoreBar(label,val,cls){
+  const color=val>=95?'var(--pass)':val>=80?'var(--warn)':'var(--ze)';
+  return `<div class="score-row"><span>${label}</span><span class="bar ${cls}"><i style="width:${val}%;background:${color}"></i></span><b>${val}</b></div>`;
+}
+
+/* ---------- generate ---------- */
+$('#g-go').onclick=async()=>{
+  await ensureYunbu();
+  const btn=$('#g-go'), load=$('#g-loading'), err=$('#g-err'), res=$('#g-results');
+  clearErr(err); res.innerHTML=''; btn.disabled=true; load.classList.add('show');
+  try{
+    const g=await api('/api/generate',{
+      topic:$('#g-topic').value, yun:$('#g-yun').value,
+      count:parseInt($('#g-count').value,10), form:$('#g-form').value
+    });
+    renderGenerate(g);
+  }catch(e){ showErr(err,'生成失败：'+e.message); }
+  finally{ btn.disabled=false; load.classList.remove('show'); }
+};
+function renderGenerate(g){
+  const el=$('#g-results');
+  let h=`<div class="card"><div class="meta-line">本地模型 <code>${g.model}</code> ｜ 题目「${g.topicInput}」${g.topicMatch?(' → 主题「'+g.topicMatch.name+'」'):''} ｜ 韵部 ${g.yun.full} ｜ 共 ${g.candidates.length} 首，已按综合分排序</div></div>`;
+  g.candidates.forEach(c=>{
+    const r=c.check;
+    const flags=[];
+    r.meter.rescues.forEach(rs=>flags.push(rs.kind==='duiju'?'<span class="badge pass">对句相救</span>':rs.kind==='special'?'<span class="badge pass">特定拗句</span>':'<span class="badge pass">孤平救</span>'));
+    r.rhyme.table.forEach(row=>{ if(row.status==='linyun_first') flags.push('<span class="badge warn">首句邻韵</span>'); else if(row.status==='linyun_even') flags.push('<span class="badge warn">偶数句邻韵</span>'); else if(row.status==='chuyun') flags.push('<span class="badge fail">出韵</span>'); });
+    const ic=r.issues.filter(i=>i.severity!=='info').length;
+    flags.push(ic?`<span class="badge fail">问题×${ic}</span>`:'<span class="badge pass">无实质缺陷</span>');
+    h+=`<div class="card cand ${c.rank===1?'rank1':''}">
+      <div class="cand-head">
+        <div class="rank-num">#${c.rank}</div>
+        <div style="flex:1;min-width:200px">
+          <div style="font-weight:700">${c.strategyLabel}</div>
+          <div class="flags">${flags.join('')}</div>
+        </div>
+        <div style="min-width:230px;flex:1">
+          ${scoreBar('格律',c.meterScore,'meter')}
+          ${scoreBar('相关',c.relevanceScore,'rel')}
+          <div class="score-row"><span>综合</span><span class="bar"><i style="width:${c.totalScore}%"></i></span><b>${c.totalScore}</b></div>
+        </div>
+      </div>
+      <div class="cand-poem">${c.poem}</div>
+      <div class="ev">相关度依据：${(c.relevance.evidence||[]).slice(0,3).join('；')||'题面字面匹配'}</div>
+      <details ${c.rank===1?'open':''}><summary>查看逐字平仄与格律报告</summary>${renderCheck(r)}</details>
+    </div>`;
+  });
+  el.innerHTML=h;
+}
+
+/* ---------- check ---------- */
+$('#c-example').onclick=()=>{ $('#c-poem').value='国破山河在，城春草木深。\n感时花溅泪，恨别鸟惊心。\n烽火连三月，家书抵万金。\n白头搔更短，浑欲不胜簪。'; };
+$('#c-go').onclick=async()=>{
+  const poem=$('#c-poem').value.trim();
+  const err=$('#c-err'), res=$('#c-result'), load=$('#c-loading');
+  clearErr(err); res.innerHTML='';
+  if(!poem){ showErr(err,'请先粘贴诗作'); return; }
+  const btn=$('#c-go'); btn.disabled=true; load.classList.add('show');
+  try{
+    await ensureYunbu();
+    const r=await api('/api/check',{poem, yun:$('#c-yun').value||null});
+    res.innerHTML=renderCheck(r);
+  }catch(e){ showErr(err,'检查失败：'+e.message); }
+  finally{ btn.disabled=false; load.classList.remove('show'); }
+};
+
+/* ---------- demo ---------- */
+$('#d-go').onclick=async()=>{
+  const err=$('#d-err'), res=$('#d-results'), load=$('#d-loading');
+  clearErr(err); res.innerHTML=''; load.classList.add('show');
+  try{
+    const d=await api('/api/demo');
+    let h=`<div class="card"><b>韵部推断核对：</b>${d.failures===0?'<span class="badge pass">七首全部与预期一致</span>':'<span class="badge fail">'+d.failures+' 首不一致</span>'}</div>`;
+    d.poems.forEach(item=>{
+      const p=item.meta, r=item.check;
+      h+=`<div class="card">
+        <div class="cand-head">
+          <div style="flex:1;min-width:220px">
+            <div style="font-family:Songti SC,serif;font-size:19px;font-weight:700">${p.title} <small style="color:var(--muted);font-size:13px">${p.dynasty}·${p.author} ｜ ${p.form}</small></div>
+            <div class="flags" style="margin-top:6px"><span class="badge ${item.yunMatch?'pass':'fail'}">主韵推断 ${item.yunMatch?'✓ '+r.yun.label:'✗'}</span><span class="badge ${r.score.score>=95?'pass':'warn'}">格律 ${r.score.score}</span></div>
+            <ul style="margin:8px 0 0;padding-left:20px;color:var(--muted);font-size:13px">${p.highlights.map(x=>'<li>'+x+'</li>').join('')}</ul>
+          </div>
+        </div>
+        <details><summary>展开逐字检查报告</summary>${renderCheck(r)}</details>
+      </div>`;
+    });
+    res.innerHTML=h;
+  }catch(e){ showErr(err,'演示加载失败：'+e.message); }
+  finally{ load.classList.remove('show'); }
+};
+
+/* initial: load yunbu options */
+ensureYunbu().catch(()=>{});
+</script>
+</body>
+</html>
